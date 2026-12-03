@@ -21,6 +21,8 @@ export const useAuth =  ()=>{
                 disptch(setUser(response?.data))    
             }
 
+            return response
+
         } catch (error) {
             console.log("error register hook",error);
             disptch(setError(error.response?.data?.error))
@@ -32,6 +34,8 @@ export const useAuth =  ()=>{
 
     // handler user login
     const handleLogin = async(loginData) =>{
+        console.log("login data i custom hook", loginData);
+        
         try {
             disptch(setLoading(true));
 
@@ -40,6 +44,7 @@ export const useAuth =  ()=>{
             if(response?.success){
                 disptch(setUser(response.data))
             }           
+            return response
         } catch (error) {
             console.log("error in auth hook:", error);
             disptch(setError(error.response?.data?.error))   
@@ -59,7 +64,8 @@ export const useAuth =  ()=>{
             console.log("data" , response);
             if(response?.success){
                 disptch(setUser(null))
-            }           
+            }    
+            return response       
         } catch (error) {
             console.log("error in auth hook:", error);
             disptch(setError(error.response?.data?.error))   
@@ -79,6 +85,7 @@ export const useAuth =  ()=>{
             if(response?.success){
                 disptch(setUser(response.data))
             }           
+            return response
         } catch (error) {
             console.log("error in auth hook:", error);
             disptch(setError(error.response?.data?.error))   

@@ -25,8 +25,11 @@ export default function Login() {
     const handleSumbit= async (e) =>{
         e.preventDefault();
 
+        
         const res = await handleLogin(data);
-        if(res?.success){
+        console.log("res data" , res.data);
+        
+        if(res.data?.success){
             navigate("/dashboard")
             // toast
         }else{
