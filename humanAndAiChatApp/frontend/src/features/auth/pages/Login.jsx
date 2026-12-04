@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "../hooks/useAuth.hook";
 import { useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 
 
 export default function Login() {
@@ -27,14 +28,17 @@ export default function Login() {
 
         
         const res = await handleLogin(data);
-        console.log("res data" , res.data);
+        console.log("res data" , res);
         
-        if(res.data?.success){
+        if(res?.success){
+          // toast
+            toast.success(res.message || "Login successful");
             navigate("/dashboard")
-            // toast
         }else{
-            console.log("login failed");
-            // toast
+          console.log("login failed");
+          // toast
+          toast.error(res.message || "Login failed");
+          navigate("/login")
         }
 
         // setData({
@@ -44,7 +48,6 @@ export default function Login() {
         
     }
 
-    console.log(data);
     
   return (
     <div className="min-h-screen bg-white text-black flex items-center justify-center px-4 py-10">

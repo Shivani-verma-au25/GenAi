@@ -1,5 +1,5 @@
 import { useState } from "react"
-import {useSelector , useDispatch} from "react-redux"
+import { useDispatch} from "react-redux"
 import {setUser ,setError ,setLoading} from "../services/auth.slice"
 import {registerApi ,loginApi, logoutApi ,getmeApi} from "../apis/auth.api"
 
@@ -27,22 +27,21 @@ export const useAuth =  ()=>{
             console.log("error register hook",error);
             disptch(setError(error.response?.data?.error))
         }finally{
-            setLoading(false)
+            disptch(setLoading(false))
         }
     }
 
 
     // handler user login
     const handleLogin = async(loginData) =>{
-        console.log("login data i custom hook", loginData);
         
         try {
             disptch(setLoading(true));
 
             const response = await loginApi(loginData);
-            console.log("data" , response);
+            console.log("data" , response.success);
             if(response?.success){
-                disptch(setUser(response.data))
+                disptch(setUser(response?.user))
             }           
             return response
         } catch (error) {
@@ -68,6 +67,7 @@ export const useAuth =  ()=>{
             return response       
         } catch (error) {
             console.log("error in auth hook:", error);
+            disptch(setUser(null))  
             disptch(setError(error.response?.data?.error))   
         }finally{
             disptch(setLoading(false))
@@ -81,13 +81,15 @@ export const useAuth =  ()=>{
             disptch(setLoading(true));
 
             const response = await getmeApi();
-            console.log("data" , response);
+            console.log("getme response", response);
+            console.log("getme response data", response.data);
             if(response?.success){
-                disptch(setUser(response.data))
+                disptch(setUser(response?.data))
             }           
             return response
         } catch (error) {
             console.log("error in auth hook:", error);
+            disptch(setUser(null))
             disptch(setError(error.response?.data?.error))   
         }finally{
             disptch(setLoading(false))

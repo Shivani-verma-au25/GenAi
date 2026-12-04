@@ -1,5 +1,4 @@
 import React from 'react'
-import { useEffect } from 'react'
 import { useState } from "react";
 import {
     Plus,
@@ -14,21 +13,22 @@ import {
     ArrowDown,
     Menu,
 } from "lucide-react";
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
+import { useChat } from '../hooks/useChat';
+import { setCurrentChatId } from '../services/chat.slice';
+import { useAuth } from '../../auth/hooks/useAuth.hook';
+import { useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 
-const initialChats = [
-    { id: 1, title: "Understanding React Hooks" },
-    { id: 2, title: "Node.js Authentication" },
-    { id: 3, title: "How does MongoDB work?" },
-    { id: 4, title: "Building an AI chatbot" },
-];
+
 
 const Dashboard = () => {
-    // const chat  = useChat();
-    // const {auth} = useSelector(state => state.auth);
-    // console.log("dashboard user",auth);
+    const {handleSendMessageToAI}  = useChat();
+    const {handleLogout} = useAuth();
 
+    const {chats , currentChatId} = useSelector((state) => state.chat);
 
+    
     // useEffect(() =>{
     // Chat.initialSocketConnection()
     // },[])
@@ -37,55 +37,106 @@ const Dashboard = () => {
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [message, setMessage] = useState("");
     const [activeChat, setActiveChat] = useState(null);
-    const [chats, setChats] = useState(initialChats);
+    // const [chats, setChats] = useState(usersChats);
     const [messages, setMessages] = useState([]);
+    const navigate = useNavigate();
+    const dispatch = useDispatch();
 
-    const createNewChat = () => {
-        setActiveChat(null);
-        setMessages([]);
-        setMessage("");
-    };
+    // const createNewChat = () => {
+    //     dispatch(setCurrentChatId(null));
+    //     setMessages([]);
+    //     setMessage("");
+    // };
 
-    const selectChat = (chat) => {
-        setActiveChat(chat.id);
-        setMessages([
-            {
-                role: "user",
-                content: chat.title,
-            },
-            {
-                role: "assistant",
-                content: "Hello! I'm here to help. What would you like to explore?",
-            },
-        ]);
-    };
+    //     const selectChat = (chat) => {
+    //     setActiveChat(chat._id);
+    //     setMessages([
+    //         {
+    //             role: "user",
+    //             content: chat.title,
+    //         },
+    //         {
+    //             role: "assistant",
+    //             content: "Hello! I'm here to help. What would you like to explore?",
+    //         },
+    //     ]);
+    // };
 
-    const sendMessage = (e) => {
-        e.preventDefault();
 
-        if (!message.trim()) return;
+//     const sendMessage = async (e) => {
+//         e.preventDefault();
 
-        const currentMessage = message.trim();
+//         if (!message.trim()) return;
 
-        if (!activeChat) {
-            const newChat = {
-                id: Date.now(),
-                title: currentMessage.slice(0, 35),
-            };
+//         const currentMessage = message.trim();
+//         setMessage("");
 
-            setChats((prev) => [newChat, ...prev]);
-            setActiveChat(newChat.id);
-        }
+//         setMessages((prev) => [
+//             ...prev,
+//             {
+//                 role: "user",
+//                 content: currentMessage,
+//             },
+//         ]);
+        
 
-        setMessages((prev) => [
-            ...prev,
-            { role: "user", content: currentMessage },
-        ]);
+//         try {
+//             const result = await handleSendMessageToAI(
+//                 currentMessage,
+//                 currentChatId
+//             );
 
-        setMessage("");
+//             console.log("result in dashboard", result);
 
-        // Connect your backend API here later.
-    };
+//             if (result?.success) {
+//                 const { aiMessage } = result.data;
+
+//                 setMessages((prev) => [
+//                     ...prev,
+//                     {
+//                         role: "assistant",
+//                         content: aiMessage.content,
+//                     },
+//                 ]);
+//             }
+//         } catch (error) {
+//             console.log("Dashboard error:", error);
+//         }
+// };
+
+
+const handleSubmitMessage = async (event) => {
+    event.preventDefault()
+
+    const trimmedMessage = message.trim()
+    if (!trimmedMessage) {
+      return
+    }
+
+    await handleSendMessageToAI({ message: trimmedMessage, chatId: currentChatId })
+    setMessage('')
+
+
+  }
+
+
+//   logout handler
+
+const logout = async() =>{
+    try{
+        const response = await handleLogout();
+        if(response?.success){
+            toast.success(response.message || "Logout successful");
+            console.log("logout successful");
+        }    
+        navigate("/login", { replace: true });
+    }catch(error){
+        console.log("error in logout handler", error);
+    }
+}
+
+    
+
 
     return (
         <div className="flex h-screen bg-white text-neutral-900 overflow-hidden">
@@ -113,7 +164,7 @@ const Dashboard = () => {
 
                 <div className="px-4 space-y-2 mt-3">
                     <button
-                        onClick={createNewChat}
+                        // onClick={createNewChat}
                         className="w-full flex items-center gap-3 px-4 py-3 bg-black text-white rounded-xl text-sm font-medium hover:bg-neutral-800 transition"
                     >
                         <Plus size={18} />
@@ -133,11 +184,11 @@ const Dashboard = () => {
                 </div>
 
                 <div className="flex-1 overflow-y-auto px-3 space-y-1">
-                    {chats.map((chat) => (
+                    {chats[currentChatId]?.map((chat) => (
                         <button
-                            key={chat.id}
+                            key={chat._id}
                             onClick={() => selectChat(chat)}
-                            className={`w-full flex items-center gap-3 px-3 py-3 text-left rounded-lg text-sm transition ${activeChat === chat.id
+                            className={`w-full flex items-center gap-3 px-3 py-3 text-left rounded-lg text-sm transition ${currentChatId === chat._id
                                 ? "bg-neutral-200 text-black"
                                 : "text-neutral-600 hover:bg-neutral-100"
                                 }`}
@@ -189,8 +240,10 @@ const Dashboard = () => {
                         </span>
                     </div>
 
-                    <button className="text-sm px-4 py-2 border border-neutral-200 rounded-lg hover:bg-neutral-100 transition">
-                        Share
+                    <button 
+                    onClick={logout}
+                    className="text-sm px-4 py-2 border border-neutral-200 rounded-lg hover:bg-neutral-100 transition cursor-pointer">
+                        Logout
                     </button>
                 </header>
 
@@ -244,7 +297,7 @@ const Dashboard = () => {
                 {/* Message Input */}
                 <div className="w-full px-4 sm:px-8 pb-6 pt-3">
                     <form
-                        onSubmit={sendMessage}
+                        onSubmit={handleSubmitMessage}
                         className="max-w-3xl mx-auto border border-neutral-300 rounded-2xl p-3 bg-white shadow-[0_4px_20px_rgba(0,0,0,0.04)] focus-within:border-neutral-500 transition"
                     >
                         <textarea
@@ -253,7 +306,7 @@ const Dashboard = () => {
                             onKeyDown={(e) => {
                                 if (e.key === "Enter" && !e.shiftKey) {
                                     e.preventDefault();
-                                    sendMessage(e);
+                                    handleSubmitMessage(e);
                                 }
                             }}
                             placeholder="Ask anything..."

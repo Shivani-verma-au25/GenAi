@@ -278,7 +278,8 @@ export const aiMessageResponseController = async (req, res) => {
             success: true,
             message: "AI response generated successfully",
             chatTitle: chat.title,
-            data : aiMessage
+            chat,
+            aiMessage
         });
 
     } catch (error) {
