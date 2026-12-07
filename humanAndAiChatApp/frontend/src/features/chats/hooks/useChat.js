@@ -5,31 +5,57 @@ import { addNewMessageToChat, createNewChat, setChats, setCurrentChatId, setErro
 export const useChat = () => {
     const dispatch = useDispatch();
 
+
     const handleSendMessageToAI = async (message, chatId) => {
         try {
             dispatch(setLoading(true));
-            const response  =  await sendMessage(message , chatId);
-            console.log("response send message hook", response);
-            // const {chat , aiMessage} = response?.data;
-            // console.log("chat in send message hook", chat , aiMessage);
-            // if(response.data?.success){
-            //     // update the chat state with the new message
-            //     dispatch(createNewChat({chatId: chat._id, title: chat.title}));
-            //     dispatch(addNewMessageToChat({chatId: chat._id, content: message, role: "user"}));
-            //     dispatch(addNewMessageToChat({chatId: chat._id, content: aiMessage.content, role: aiMessage.role}));
-            //     dispatch(setCurrentChatId(chat._id));
-            // }
 
-            // return response;
+            const response = await sendMessage(message, chatId);
+
+            console.log("Response:", response);
+
+            if (response.data?.success) {
+                const { aiMessage, chat } = response.data;
+
+                const activeChatId = chatId || chat._id;
+
+                // Create a chat ONLY for the first message
+                if (!chatId) {
+                    dispatch(createNewChat({
+                        chatId: chat._id,
+                        title: response.data.chatTitle
+                    }));
+                }
+
+                // Add user message
+                dispatch(addNewMessageToChat({
+                    chatId: activeChatId,
+                    content: message,
+                    role: "user"
+                }));
+
+                // Add AI response
+                dispatch(addNewMessageToChat({
+                    chatId: activeChatId,
+                    content: aiMessage.content,
+                    role: aiMessage.role
+                }));
+
+                dispatch(setCurrentChatId(activeChatId));
+            }
+
+            return response;
+
         } catch (error) {
-            console.log("error send message hook", error?.message);
-            dispatch(setError(error.response?.data?.error?.message));    
+            console.log("Error sending message:", error);
+            dispatch(setError(error.response?.data?.error?.message));
             throw error;
-        } finally {
-            dispatch(setLoading(false))
-        }
 
-    }
+        } finally {
+            dispatch(setLoading(false));
+        }
+    };
+
 
     return {
         handleSendMessageToAI,

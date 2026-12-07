@@ -1,53 +1,84 @@
-import {createSlice} from "@reduxjs/toolkit"
+import { createSlice } from "@reduxjs/toolkit"
 
 const chatSlice = createSlice({
-    name:"chat",
-    initialState:{
-        chats : {},
-        currentChatId : null,
-        isLoading : false,
-        error  : null
+    name: "chat",
+    initialState: {
+        chats: {},
+        currentChatId: null,
+        isLoading: false,
+        error: null
     },
 
-    reducers:{
-        createNewChat : (state ,action)=>{
-            const{chatId ,title} = action.payload;
+    reducers: {
+        // createNewChat: (state, action) => {
+        //     const { chatId, title } = action.payload;
+        //     state.chats[chatId] = {
+        //         id: chatId,
+        //         title,
+        //         messages: [],
+        //         lastUpdated: new Date().toISOString()
+        //     }
+        // },
+
+        createNewChat: (state, action) => {
+            const { chatId, title } = action.payload;
+
             state.chats[chatId] = {
-                id:chatId,
+                id: chatId,
                 title,
-                messages:[],
-                lastUpdated : new Date().toISOString()
+                messages: [],
+                lastUpdated: new Date().toISOString()
+            };
+
+            state.currentChatId = chatId;
+        },
+
+        // setChats: (state, action) => {
+        //     state.chats = action.payload;
+        // },
+
+        setChats: (state, action) => {
+            state.chats = {};
+
+            action.payload.forEach((chat) => {
+                state.chats[chat._id] = {
+                    id: chat._id,
+                    title: chat.title,
+                    messages: chat.messages || [],
+                    lastUpdated: chat.lastUpdated || chat.updatedAt
+                };
+            });
+        },
+
+        addNewMessageToChat: (state, action) => {
+            const { chatId, content, role } = action.payload;
+
+            const chat = state.chats[chatId];
+
+            if (!chat) {
+                return;
             }
-        },
-        setChats :(state ,action) =>{
-            state.chats = action.payload;
-        },
 
-        addNewMessageToChat : (state ,action)=>{
-            const {chatId , content , role} = action.payload;
-            state.chats = state.chats.map((chat)=>{ 
-                if(chat._id === chatId){
-                    return {
-                        ...chat,
-                        messages : [...chat.messages , {content , role}],
-                        lastUpdated : new Date().toISOString()
-                    }
-                }
-            })
-        },
+            chat.messages.push({
+                content,
+                role
+            });
 
-        setCurrentChatId : (state ,action)=>{
+            chat.lastUpdated = new Date().toISOString();
+        },  
+
+        setCurrentChatId: (state, action) => {
             state.currentChatId = action.payload
         },
-        setLoading : (state ,action)=>{
+        setLoading: (state, action) => {
             state.isLoading = action.payload
         },
-        setError :(state,action)=>{
+        setError: (state, action) => {
             state.error = action.payload
         }
     }
 
 })
 
-export const {setChats ,setCurrentChatId ,setError ,setLoading ,createNewChat ,addNewMessageToChat}  = chatSlice.actions;
+export const { setChats, setCurrentChatId, setError, setLoading, createNewChat, addNewMessageToChat } = chatSlice.actions;
 export default chatSlice.reducer
