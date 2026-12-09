@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { useState } from "react";
 import {
     Plus,
@@ -18,27 +18,30 @@ import { useChat } from '../hooks/useChat';
 import { useAuth } from '../../auth/hooks/useAuth.hook';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { setCurrentChatId } from '../services/chat.slice';
+import { setCurrentChatId, setMessagesForChat } from '../services/chat.slice';
+import { getMessagesOfChat } from '../apis/chat.api';
+import ReactMarkdown from "react-markdown";
 
 
 
 const Dashboard = () => {
-    const { handleSendMessageToAI } = useChat();
+    const { handleSendMessageToAI, handleGetAllChats } = useChat();
     const { handleLogout } = useAuth();
 
     const { chats, currentChatId } = useSelector((state) => state.chat);
 
 
-    // useEffect(() =>{
-    // Chat.initialSocketConnection()
-    // },[])
+    useEffect(() => {
+        // Chat.initialSocketConnection()
+        handleGetAllChats();
+    }, [])
 
 
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [message, setMessage] = useState("");
     const [activeChat, setActiveChat] = useState(null);
     // const [chats, setChats] = useState(usersChats);
-    const [messages, setMessages] = useState([]);
+    const [messagesLocalState, setMessagesLocalState] = useState([]);
     const navigate = useNavigate();
     const dispatch = useDispatch();
     const currentMessages = chats[currentChatId]?.messages || [];
@@ -46,16 +49,47 @@ const Dashboard = () => {
     // create new chat
     const createNewChat = () => {
         dispatch(setCurrentChatId(null));
-        setMessages([]);
+        setMessagesLocalState([]);
         setMessage("");
     };
 
 
     // select chat from the list of chats
-    const selectChat = (chat) => {
-        setActiveChat(chat.id);
-        setMessages(chat.messages || []);
+    // const selectChat = async (chat) => {
+    //     dispatch(setCurrentChatId(chat.id || chat._id));
+    //     setActiveChat(chat.id);
+    //     await getMessagesOfChat(chat.id);
+    //     setMessages(chat.messages);
+    //     try {
+    //         const response = await getMessagesOfChat(chat.id);
+
+    //         if (response.data?.success) {
+    //             setMessages(response.data.data);
+    //         }
+    //     } catch (error) {
+    //         console.log("Error fetching messages:", error);
+    //     }
+    // };
+
+
+    const selectChat = async (chat) => {
         dispatch(setCurrentChatId(chat.id));
+        setActiveChat(chat.id);
+        setMessagesLocalState([]);
+
+        try {
+            const response = await getMessagesOfChat(chat.id);
+
+
+            if (response.data?.success) {
+                dispatch(setMessagesForChat({
+                    chatId: chat.id,
+                    messages: response.data.data
+                }));
+            }
+        } catch (error) {
+            console.log("Error fetching messages:", error);
+        }
     };
 
     // send message to AI
@@ -67,7 +101,7 @@ const Dashboard = () => {
         const currentMessage = message.trim();
         setMessage("");
 
-        setMessages((prev) => [
+        setMessagesLocalState((prev) => [
             ...prev,
             {
                 role: "user",
@@ -86,7 +120,7 @@ const Dashboard = () => {
             if (result?.success) {
                 const { aiMessage } = result.data;
 
-                setMessages((prev) => [
+                setMessagesLocalState((prev) => [
                     ...prev,
                     {
                         role: "Ai",
@@ -245,28 +279,89 @@ const Dashboard = () => {
                     ) : (
                         <div className="max-w-3xl mx-auto px-5 sm:px-8 py-10 space-y-10">
                             {currentMessages?.map((item, index) => (
-                                <div
-                                    key={index}
-                                    className={`flex gap-4 ${item.role === "user"
-                                        ? "justify-end"
-                                        : "justify-start"
+                                // <div
+                                //     key={index}
+                                //     className={`flex gap-4 ${item.role === "user"
+                                //         ? "justify-end"
+                                //         : "justify-start"
+                                //         }`}
+                                // >
+                                //     {item.role === "Ai" && (
+                                //         <div className="w-9 h-9 shrink-0 rounded-xl bg-black flex items-center justify-center">
+                                //             <Sparkles size={17} className="text-white" />
+                                //         </div>
+                                //     )}
+
+                                //     <div
+                                //         className={`max-w-[85%] text-sm leading-7 ${item.role === "user"
+                                //             ? "bg-neutral-100 px-5 py-3 rounded-2xl"
+                                //             : "text-neutral-800 pt-1"
+                                //             }`}
+                                //     >
+                                //         <ReactMarkdown>
+                                //             {item.content}
+                                //         </ReactMarkdown>
+                                //     </div>
+                                // </div>
+
+
+                                <div key={index}
+                                    className={`max-w-[85%] text-sm leading-7 ${item.role === "user"
+                                        ? "bg-neutral-100 px-5 py-3 rounded-2xl text-right"
+                                        : "text-neutral-800 pt-1"
                                         }`}
                                 >
-                                    {item.role === "Ai" && (
-                                        <div className="w-9 h-9 shrink-0 rounded-xl bg-black flex items-center justify-center">
-                                            <Sparkles size={17} className="text-white" />
-                                        </div>
-                                    )}
-
-                                    <div
-                                        className={`max-w-[85%] text-sm leading-7 ${item.role === "user"
-                                            ? "bg-neutral-100 px-5 py-3 rounded-2xl"
-                                            : "text-neutral-800 pt-1"
-                                            }`}
+                                    <ReactMarkdown
+                                        components={{
+                                            h1: ({ children }) => (
+                                                <h1 className="text-2xl font-bold mb-4 mt-3">
+                                                    {children}
+                                                </h1>
+                                            ),
+                                            h2: ({ children }) => (
+                                                <h2 className="text-xl font-semibold mb-3 mt-4">
+                                                    {children}
+                                                </h2>
+                                            ),
+                                            p: ({ children }) => (
+                                                <p className="mb-3">
+                                                    {children}
+                                                </p>
+                                            ),
+                                            ul: ({ children }) => (
+                                                <ul className="list-disc pl-6 mb-3 space-y-1">
+                                                    {children}
+                                                </ul>
+                                            ),
+                                            ol: ({ children }) => (
+                                                <ol className="list-decimal pl-6 mb-3 space-y-1">
+                                                    {children}
+                                                </ol>
+                                            ),
+                                            li: ({ children }) => (
+                                                <li>{children}</li>
+                                            ),
+                                            strong: ({ children }) => (
+                                                <strong className="font-bold text-black">
+                                                    {children}
+                                                </strong>
+                                            ),
+                                            code: ({ children }) => (
+                                                <code className="bg-neutral-200 px-1.5 py-0.5 rounded text-sm">
+                                                    {children}
+                                                </code>
+                                            ),
+                                            pre: ({ children }) => (
+                                                <pre className="bg-neutral-900 text-white p-4 rounded-xl overflow-x-auto my-4">
+                                                    {children}
+                                                </pre>
+                                            ),
+                                        }}
                                     >
                                         {item.content}
-                                    </div>
+                                    </ReactMarkdown>
                                 </div>
+
                             ))}
                         </div>
                     )}

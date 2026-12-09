@@ -305,7 +305,9 @@ export const getAllChatOFUserController = async (req, res) => {
         };
 
         // find all chats of the user
-        const chats = await Chat.find({ user: user?._id }).populate("user").sort({ createdAt: -1 });
+        const chats = await Chat.find({ user: user?._id })
+        .populate("user")
+        .sort({ createdAt: -1 });
 
         return res.status(200).json({
             success: true,

@@ -12,7 +12,6 @@ export const useChat = () => {
 
             const response = await sendMessage(message, chatId);
 
-            console.log("Response:", response);
 
             if (response.data?.success) {
                 const { aiMessage, chat } = response.data;
@@ -56,9 +55,27 @@ export const useChat = () => {
         }
     };
 
+    const handleGetAllChats = async() =>{
+        try{
+            dispatch(setLoading(true));
+            const response = await getAllChatsOfUser();
+            if(response?.success){
+                dispatch(setChats(response.data));
+            }
+            return response.data;    
+        }catch(error){
+            console.log("Error fetching all chats:", error);
+            dispatch(setError(error.response?.data?.error?.message));
+        }finally{
+            dispatch(setLoading(false));
+        }
+
+    }
+
 
     return {
         handleSendMessageToAI,
+        handleGetAllChats
         // return all the chat related hooks and functions here or chat socket related functions
     }
 }

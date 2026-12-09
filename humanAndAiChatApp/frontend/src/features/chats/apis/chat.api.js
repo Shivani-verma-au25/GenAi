@@ -15,7 +15,7 @@ export const sendMessage = async(message ,chatId)=>{
 // get all chats of user api
 export const getAllChatsOfUser = async()=>{
     const response = await axiosInstance.get(`/get-all-chats`);
-    return response;
+    return response.data;
 };
 
 // get all messages of a chat api
@@ -26,6 +26,6 @@ export const getMessagesOfChat = async(chatId)=>{
 
 // delete chat api
 export const deleteChat = async(chatId)=>{
-    const response = await axiosInstance.delete(`/api/delete/${chatId}`);
+    const response = await axiosInstance.delete(`/delete/${chatId}`);
     return response;
 }

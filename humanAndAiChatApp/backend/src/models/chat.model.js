@@ -7,6 +7,7 @@ const chatSchema = new Schema({
         ref : "User",
         required : [true , "User is required"]
     },
+
     title:{
         type :String,
         default : "New Chat",
